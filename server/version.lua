@@ -1,3 +1,4 @@
+-- Release Forge: 1.4.6
 local REPO_OWNER = "Framework-Forge"
 local REPO_NAME = "forge-chat"
 local VERSION_CHECK = true

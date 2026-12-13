@@ -1,7 +1,7 @@
 fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
-version '1.4.5'
+version '1.4.6'
 
 author 'Mystic & Rainfalls / layout update'
 description 'Chat FiveM em Svelte com visual personalizável, emojis, GIPHY e stickers administráveis'
