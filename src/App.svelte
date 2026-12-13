@@ -1161,7 +1161,7 @@
       <section class="admin-panel">
         <header>
           <div>
-            <span class="eyebrow">FORGE CHAT</span>
+            <span class="eyebrow">MUQUIFO CHAT</span>
             <h2>Administração do Chat</h2>
           </div>
           <button class="close-button" on:click={closeAdmin}>×</button>
@@ -1247,7 +1247,7 @@
 
               <div class="theme-preview" style={buildThemeStyle(themeForm)}>
                 <article class="message">
-                  <div class="message-line"><span class="message-label" style="--label-color:var(--channel-color-dispatch)">DISPATCH</span><strong class="formatted-author">Forge Core</strong><span class="formatted-text"><span style="color: var(--fivem-color-3)">Texto ^3 amarelo</span> · <b>negrito</b> · <u>sublinhado</u></span></div>
+                  <div class="message-line"><span class="message-label" style="--label-color:var(--channel-color-dispatch)">DISPATCH</span><strong class="formatted-author">Muquifo</strong><span class="formatted-text"><span style="color: var(--fivem-color-3)">Texto ^3 amarelo</span> · <b>negrito</b> · <u>sublinhado</u></span></div>
                 </article>
               </div>
 

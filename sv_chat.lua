@@ -52,20 +52,24 @@ end
 local function vipMetadata(playerSource)
     local config = type(Config.Chat.vip) == 'table' and Config.Chat.vip or {}
     if config.enabled == false then return nil end
-    local framework = pr_lib and pr_lib.framework
-    local getter = framework and (framework.GetPlayerMetadata or framework.getPlayerMetadata)
-    if type(getter) ~= 'function' then return nil end
-
-    local ok, metadata = pcall(getter, playerSource, config.metadataKey or 'vip')
-    if not ok or type(metadata) ~= 'table' then
-        metadata = nil
-    end
-
-    if not metadata and GetResourceState('forge-core') == 'started' then
-        local exportOk, active = pcall(function()
-            return exports['forge-core']:GetVip(playerSource)
-        end)
-        if exportOk and type(active) == 'table' then metadata = active end
+    local key = config.metadataKey or 'vip'
+    local coreStarted = GetResourceState('forge-core') == 'started'
+    local metadata
+    if coreStarted and key == 'vip' then
+        -- This export reads the same VIP from Forge without waiting for the Chat consumer.
+        local ok, active = pcall(function() return exports['forge-core']:GetVip(playerSource) end)
+        if ok then metadata = active end
+    else
+        local framework = pr_lib and pr_lib.framework
+        local getter = framework and (framework.GetPlayerMetadata or framework.getPlayerMetadata)
+        if type(getter) == 'function' then
+            local ok, value = pcall(getter, playerSource, key)
+            if ok and type(value) == 'table' then metadata = value end
+        end
+        if not metadata and coreStarted then
+            local ok, active = pcall(function() return exports['forge-core']:GetVip(playerSource) end)
+            if ok then metadata = active end
+        end
     end
 
     if type(metadata) ~= 'table' then return nil end
@@ -465,11 +469,79 @@ local function openAdminFor(source)
     return true
 end
 
+local BOSS = 'forge-boss'
+local BOSS_PANEL_SECTION = 'painel'
+local BOSS_PANEL_EXPORT = 'OpenForgeBossPanel'
+local bossRegistered = false
+
+local function canOpenBossPanel(playerSource)
+    return GetInvokingResource() == BOSS and type(playerSource) == 'number'
+        and playerSource > 0 and isAdmin(playerSource)
+end
+
+local function loadBossPanel(playerSource, section)
+    if not canOpenBossPanel(playerSource) then return { ok = false, error = 'no_permission' } end
+    if section ~= BOSS_PANEL_SECTION then return { ok = false, error = 'invalid_input' } end
+    return { ok = true }
+end
+
+assert(pr_lib.addExports('CanOpenForgeBossPanel', canOpenBossPanel))
+assert(pr_lib.addExports('LoadForgeBossPanel', loadBossPanel))
+assert(pr_lib.addExports('ActForgeBossPanel', function(playerSource, section, action)
+    if action ~= 'open' then return { ok = false, error = 'invalid_input' } end
+    return loadBossPanel(playerSource, section)
+end))
+
+local function registerBossPanel()
+    if bossRegistered or GetResourceState(BOSS) ~= 'started' or GetResourceState(RESOURCE) ~= 'started' then return end
+
+    local manifest = {
+        id = RESOURCE,
+        label = 'Forge Chat',
+        description = 'Gerencie stickers e o visual global do chat.',
+        icon = 'bi-chat-dots',
+        category = 'paineis-admin',
+        categoryLabel = 'Painéis administrativos',
+        shortcut = { handler = BOSS_PANEL_EXPORT, authorize = 'CanOpenForgeBossPanel' },
+    }
+
+    local function register()
+        return exports[BOSS]:RegisterPlugin(manifest)
+    end
+    local called, accepted, reason = pcall(register)
+    if called and not accepted and reason == 'invalid_plugin' then
+        -- Older Boss instances can launch a native panel from a plugin action.
+        manifest.shortcut = nil
+        manifest.native = {
+            load = 'LoadForgeBossPanel',
+            action = 'ActForgeBossPanel',
+            client = BOSS_PANEL_EXPORT,
+            sections = { { id = BOSS_PANEL_SECTION, label = 'Painel administrativo', actions = { 'open' } } },
+            actions = { open = { label = 'Abrir painel', launch = true } },
+        }
+        called, accepted, reason = pcall(register)
+    end
+
+    bossRegistered = called and accepted == true
+    if bossRegistered then
+        print(('[%s] Painel administrativo registrado no Forge Boss.'):format(RESOURCE))
+    else
+        print(('[%s] Não foi possível registrar o painel no Forge Boss: %s'):format(RESOURCE, tostring(reason or accepted)))
+    end
+end
+
+AddEventHandler('forge-boss:server:pluginsReady', registerBossPanel)
+AddEventHandler('onServerResourceStart', function(name)
+    if name == RESOURCE or name == BOSS then registerBossPanel() end
+end)
+AddEventHandler('onResourceStop', function(name)
+    if name == BOSS then bossRegistered = false end
+end)
+
 pr_lib.addCommand(Config.Stickers.adminCommand, {
     help = 'Abre o painel administrativo de stickers e do visual global do chat.',
-    suggestionAccess = function(playerSource)
-        return isAdmin(playerSource)
-    end,
+    canAccess = isAdmin,
+    suggestionAccess = isAdmin,
 }, function(playerSource)
     openAdminFor(playerSource)
 end)

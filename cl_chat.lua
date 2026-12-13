@@ -219,7 +219,7 @@ end
 
 local chatKeybind = pr_lib.addKeybind({
     name = 'chatopen',
-    description = 'Forge Chat: abrir o chat',
+    description = 'Muquifo Chat: abrir o chat',
     defaultKey = 'T',
     onPressed = openChatInput,
 })
@@ -245,4 +245,8 @@ end
 
 
 pr_lib.addExports('OpenAdminMenu', openAdminMenu)
+assert(pr_lib.addExports('OpenForgeBossPanel', function()
+    if GetInvokingResource() ~= 'forge-boss' then return false end
+    return openAdminMenu()
+end))
 
