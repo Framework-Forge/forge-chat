@@ -624,7 +624,28 @@ RegisterNetEvent('forge-chat:server:deleteSticker', function(id)
     TriggerClientEvent('forge-chat:client:adminResult', src, true, nil, stickers)
 end)
 
-AddEventHandler('playerDropped', function()
+local function announceSession(convar, player, reason)
+    local name = GetPlayerName(player)
+    local template = GetConvar(convar, '')
+    if not name or template == '' then return end
+
+    local values = { name, tostring(reason or '') }
+    local index = 0
+    local message = template:gsub('%%(.)', function(specifier)
+        if specifier == '%' then return '%' end
+        if specifier ~= 's' then return '%' .. specifier end
+        index = index + 1
+        return (values[index] or ''):gsub('[\r\n]', ' ')
+    end)
+    TriggerClientEvent('chat:addMessage', -1, { templateId = 'system', args = { message } })
+end
+
+AddEventHandler('playerJoining', function()
+    announceSession('forge_chat:joinMessage', source)
+end)
+
+AddEventHandler('playerDropped', function(reason)
+    announceSession('forge_chat:quitMessage', source, reason)
     lastGiphyRequest[source] = nil
     vipStyles[source] = nil
 end)
